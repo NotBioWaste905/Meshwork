@@ -189,6 +189,10 @@ API (`/v0/...`):
   ping (`connection::ensure_connection_layer`) that is retried once on a connection error;
   the handler's own queries, writes included, are never retried — don't add retries there
   (a retried write can apply twice). While FalkorDB is down, requests answer 500 after ~10 s.
+- **AOF load race.** FalkorDB accepts a TCP connection before AOF/RDB is in memory; GRAPH
+  commands then fail with "Redis is loading the dataset in memory". Startup calls
+  `connection::wait_until_ready` (up to 60 s) before `ensure_indexes`. Compose waits on a
+  FalkorDB `redis-cli ping` healthcheck and restarts the backend on failure.
 - Indexes on `Task.id`, `Graph.id`, `Space.id` (and actor/token lookups) are created at startup (`connection::ensure_indexes`,
   idempotent). A new label looked up by `id` needs its index added there.
 - Query values only via `.with_param(s)`; never format values into a Cypher string.

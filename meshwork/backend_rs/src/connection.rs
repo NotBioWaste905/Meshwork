@@ -17,7 +17,7 @@ use axum::{
 use falkordb::{
     AsyncGraph, FalkorAsyncClient, FalkorClientBuilder, FalkorConnectionInfo, FalkorDBError,
 };
-use std::num::NonZeroU8;
+use std::{num::NonZeroU8, time::Duration};
 use tracing::{info, warn};
 
 use crate::{
@@ -45,6 +45,44 @@ fn is_connection_error(e: &FalkorDBError) -> bool {
             | FalkorDBError::NoConnection
             | FalkorDBError::EmptyConnection
     )
+}
+
+/// Redis/FalkorDB reject GRAPH commands while AOF/RDB is still being loaded,
+/// even after TCP connect succeeded.
+fn looks_like_loading(msg: &str) -> bool {
+    msg.to_ascii_lowercase().contains("loading the dataset")
+}
+
+fn is_loading_error(e: &FalkorDBError) -> bool {
+    looks_like_loading(&e.to_string())
+}
+
+/// Waits until FalkorDB answers a read query. TCP can succeed while AOF is
+/// still loading; CREATE INDEX then fails and would otherwise take the process
+/// down. Connection errors (FalkorDB not listening yet) are retried too.
+pub async fn wait_until_ready(graph: &mut AsyncGraph) -> Result<()> {
+    const BUDGET: Duration = Duration::from_secs(60);
+    let deadline = tokio::time::Instant::now() + BUDGET;
+    let mut delay = Duration::from_millis(100);
+    loop {
+        match graph.ro_query("RETURN 1").execute().await {
+            Ok(_) => return Ok(()),
+            Err(e) if is_loading_error(&e) || is_connection_error(&e) => {
+                if tokio::time::Instant::now() >= deadline {
+                    return Err(AppError::Database(format!(
+                        "FalkorDB not ready after {}s: {e}",
+                        BUDGET.as_secs()
+                    )));
+                }
+                warn!("FalkorDB not ready yet ({e}), retrying");
+                tokio::time::sleep(delay).await;
+                delay = (delay * 2).min(Duration::from_secs(1));
+            }
+            // Any other reply (including "empty key" for a missing graph)
+            // means the server is up and serving commands.
+            Err(_) => return Ok(()),
+        }
+    }
 }
 
 /// Makes sure the connection is alive, reconnecting if FalkorDB was restarted.
@@ -110,4 +148,18 @@ pub async fn migrate(graph: &mut AsyncGraph) -> Result<()> {
         info!("Moved {} graphs into the default space", graphs);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn loading_error_matches_redis_message() {
+        assert!(looks_like_loading(
+            "An error occurred while sending the request to Redis: Redis is loading the dataset in memory"
+        ));
+        assert!(!looks_like_loading("index already indexed"));
+        assert!(!looks_like_loading("ConnectionDown"));
+    }
 }

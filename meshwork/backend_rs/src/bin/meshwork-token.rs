@@ -68,6 +68,9 @@ async fn main() {
         .await
         .unwrap_or_else(|e| fail(format!("cannot connect to {uri}: {}", describe(e))));
     let mut graph = client.select_graph(graph_name);
+    connection::wait_until_ready(&mut graph)
+        .await
+        .unwrap_or_else(|e| fail(describe(e)));
     connection::ensure_indexes(&mut graph)
         .await
         .unwrap_or_else(|e| fail(describe(e)));

@@ -31,6 +31,10 @@ async fn main() {
     };
 
     let mut graph = client.select_graph(graph_name);
+    if let Err(e) = connection::wait_until_ready(&mut graph).await {
+        error!("FalkorDB is not ready: {:?}", e);
+        std::process::exit(1);
+    }
     if let Err(e) = connection::ensure_indexes(&mut graph).await {
         error!("Failed to create FalkorDB indexes: {:?}", e);
         std::process::exit(1);
