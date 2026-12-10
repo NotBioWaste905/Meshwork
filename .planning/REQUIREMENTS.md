@@ -3,41 +3,9 @@
 **Defined:** 2026-12-10
 **Core Value:** Dependencies stay visible by default. A person can see what blocks a task, who holds it, and what happened to it.
 
-The open tasks below are the ones still not `DONE` in the graph "Finish the Meshwork MVP" (`3ea37679-5d8d-4cec-b282-07aff4a76628`) on 2026-12-10. The goal node of that name is the milestone, not a separate requirement. Shift requirements are the AI-centered scope added on top of that backlog.
+v1 is the shift work: clock-in, spend, and live presence on a task. Other open product tasks stay in the Meshwork graph and are not requirements here.
 
 ## v1 Requirements
-
-### Review
-
-- [ ] **REV-01**: A task becomes `DONE` only when a reviewer approves it
-- [ ] **REV-02**: An assignee can submit a task for review, and a reviewer can approve or reject it
-- [ ] **REV-03**: Approve and reject are recorded in the task's change log
-- [ ] **REV-04**: A task can hold the PR link, the commit links, and a short summary of the work
-
-### Access
-
-- [ ] **ACC-01**: An actor sees only the spaces and graphs that actor was granted
-- [ ] **ACC-02**: A person can manage who has access to a space and to a graph
-- [ ] **ACC-03**: The signed-in person can switch spaces and see the graphs in the current space
-- [ ] **ACC-04**: MCP and API tokens are required for agent and API access, and a bad token is rejected
-
-### MCP
-
-- [ ] **MCP-01**: An agent can list and create graphs in a space through MCP
-- [ ] **MCP-02**: Task context returned to an agent includes the results of the tasks that block it
-- [ ] **MCP-03**: An agent can refer to a task by its human-readable number, such as `MW-12`
-
-### Tasks
-
-- [ ] **TASK-01**: Each task has a human-readable number, such as `MW-12`, that people and agents can use
-
-### Operations
-
-- [ ] **OPS-01**: FalkorDB is backed up once a day without someone starting the backup by hand
-
-### Docs
-
-- [ ] **DOCS-01**: CLAUDE.md tells an agent how to find, take, and hand in work on this repo
 
 ### Shifts
 
@@ -54,6 +22,10 @@ The open tasks below are the ones still not `DONE` in the graph "Finish the Mesh
 
 - [ ] **REPORT-01**: A usage report that arrives after a shift's spinner has changed to a warning still updates that shift's tokens, and it does not turn the spinner back on
 - [ ] **REPORT-02**: Each usage report stores the model name the editor sent
+
+## Tracked in Meshwork
+
+Open backlog tasks — review, access, MCP, task numbers, daily backup, and agent docs — stay in the graph "Finish the Meshwork MVP" (`3ea37679-5d8d-4cec-b282-07aff4a76628`), with their current statuses. They are not restated here and they are not roadmap phases.
 
 ## v2 Requirements
 
@@ -93,33 +65,19 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REV-01 | — | Pending |
-| REV-02 | — | Pending |
-| REV-03 | — | Pending |
-| REV-04 | — | Pending |
-| ACC-01 | — | Pending |
-| ACC-02 | — | Pending |
-| ACC-03 | — | Pending |
-| ACC-04 | — | Pending |
-| MCP-01 | — | Pending |
-| MCP-02 | — | Pending |
-| MCP-03 | — | Pending |
-| TASK-01 | — | Pending |
-| OPS-01 | — | Pending |
-| DOCS-01 | — | Pending |
-| SHIFT-01 | — | Pending |
-| SHIFT-02 | — | Pending |
-| SHIFT-03 | — | Pending |
-| LIVE-01 | — | Pending |
-| LIVE-02 | — | Pending |
-| REPORT-01 | — | Pending |
-| REPORT-02 | — | Pending |
+| SHIFT-01 | Phase 1 | Pending |
+| SHIFT-02 | Phase 2 | Pending |
+| SHIFT-03 | Phase 1 | Pending |
+| LIVE-01 | Phase 3 | Pending |
+| LIVE-02 | Phase 3 | Pending |
+| REPORT-01 | Phase 3 | Pending |
+| REPORT-02 | Phase 2 | Pending |
 
 **Coverage:**
-- v1 requirements: 21 total
-- Mapped to phases: 0
-- Unmapped: 21
+- v1 requirements: 7 total
+- Mapped to phases: 7
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-10*
-*Last updated: 2026-12-10 after initial definition*
+*Last updated: 2026-12-10 — backlog tasks stay in the Meshwork graph*
