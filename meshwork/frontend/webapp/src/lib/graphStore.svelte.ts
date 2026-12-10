@@ -157,7 +157,7 @@ class GraphStore {
 			]);
 			// another graph opened, an own write overlapped, or an edit began meanwhile
 			if (graphId !== this.graphId || epoch !== this.epoch || this.holds.size > 0) return;
-			if (graph.name !== this.graph?.name) this.graph = graph;
+			if (graph.name !== this.graph?.name || graph.space !== this.graph?.space) this.graph = graph;
 			this.tasks = mergeById(this.tasks, tasks);
 			this.actors = mergeById(this.actors, actors);
 		} catch (error) {
@@ -217,6 +217,19 @@ class GraphStore {
 
 	private replace(task: Task) {
 		this.tasks = this.tasks.map((t) => (t.id === task.id ? task : t));
+	}
+
+	/** Moves the open graph into another space. The `/graph/<id>` URL does not change. */
+	async moveToSpace(spaceId: string): Promise<boolean> {
+		try {
+			const saved = await this.write(() => api.updateGraph(this.graphId, { space: spaceId }));
+			this.graph = saved;
+			this.error = '';
+			return true;
+		} catch (error) {
+			this.fail('move graph', error);
+			return false;
+		}
 	}
 
 	async addActor(name: string, kind: ActorKind): Promise<Actor | null> {
