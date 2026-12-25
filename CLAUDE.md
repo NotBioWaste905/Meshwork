@@ -204,8 +204,8 @@ API (`/v0/...`):
 - Query values only via `.with_param(s)`; never format values into a Cypher string.
 - Handlers that run several queries validate first (graph/tasks exist), then write, so a
   rejected request leaves no partial state. Keep that order.
-- `#![recursion_limit = "256"]` in `lib.rs` is required: on recent rustc the falkordb async
-  futures exceed the default limit.
+- `#![recursion_limit = "256"]` in `lib.rs` and `src/bin/meshwork-token.rs` is required: on
+  recent rustc the falkordb async futures exceed the default limit.
 - `npm ci` 404s → the global npm config may point at a corporate registry; the lockfile uses
   `registry.npmjs.org`, so pass `--registry=https://registry.npmjs.org`.
 - Frontend: Svelte 5 runes (`$state`, `$props`), not Svelte 4 syntax. Tabs (prettier).

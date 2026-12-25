@@ -1,3 +1,6 @@
+// The falkordb query futures are deeply nested; rustc >= 1.9x needs more than the default 128.
+#![recursion_limit = "256"]
+
 //! Issues, lists and revokes actor API tokens, straight in FalkorDB.
 //!
 //!     meshwork-token create <actor id or name> [--kind human|agent] [--expires-in <days>] [--label <text>]
