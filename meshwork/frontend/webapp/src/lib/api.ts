@@ -80,6 +80,20 @@ export type Graph = {
 	updated_at: number | null;
 	/** Actor ID of whoever created the graph, if known. */
 	created_by: string | null;
+	/** ID of the space this graph belongs to; null only before the startup migration has seen it. */
+	space: string | null;
+};
+
+/** A space: the top-level container of graphs. */
+export type Space = {
+	id: string;
+	name: string;
+	graph_count: number;
+	/** Milliseconds since the epoch. */
+	created_at: number | null;
+	updated_at: number | null;
+	/** Actor ID of whoever created the space, if known. */
+	created_by: string | null;
 };
 
 export type ActorKind = 'human' | 'agent';
@@ -107,6 +121,21 @@ export type OwnToken = {
 	actor_name: string;
 	/** The token this browser uses. */
 	current: boolean;
+};
+
+/** One entry of a task's change log. */
+export type TaskEvent = {
+	id: string;
+	kind: 'created' | 'field' | 'blocker_added' | 'blocker_removed';
+	/** For `field`: name, description, status, priority, pr_url, reporter, users or tags. */
+	field: string | null;
+	/** JSON values; the description is logged as changed, without its text. */
+	from: unknown;
+	to: unknown;
+	/** Actor ID; null without a token or once the actor was deleted. */
+	actor: string | null;
+	/** Milliseconds since the epoch. */
+	at: number;
 };
 
 /** A note an actor left on a task. */
@@ -185,21 +214,48 @@ export class MeshworkAPI {
 	}
 
 	// Graph operations
-	createGraph(name?: string): Promise<{ ID: string; name: string }> {
-		return this.request('POST', '/v0/create_graph', name === undefined ? undefined : { name });
+	/** `space` is a space id; omitted, the graph is created in the default space. */
+	createGraph(name?: string, space?: string): Promise<{ ID: string; name: string; space: string }> {
+		const body: { name?: string; space?: string } = {};
+		if (name !== undefined) body.name = name;
+		if (space) body.space = space;
+		return this.request(
+			'POST',
+			'/v0/create_graph',
+			name === undefined && !body.space ? undefined : body
+		);
 	}
 
-	/** All graphs, newest first. */
-	listGraphs(): Promise<Graph[]> {
-		return this.request('GET', '/v0/graphs');
+	/** All graphs, newest first. `space` limits the list to one space. */
+	listGraphs(space?: string): Promise<Graph[]> {
+		const query = space ? `?space=${encodeURIComponent(space)}` : '';
+		return this.request('GET', `/v0/graphs${query}`);
 	}
 
 	getGraph(graphId: string): Promise<Graph> {
 		return this.request('GET', `/v0/${graphId}`);
 	}
 
+	/** Rename and/or move. Omitted fields stay unchanged. */
+	updateGraph(graphId: string, patch: { name?: string; space?: string }): Promise<Graph> {
+		return this.request('PUT', `/v0/${graphId}`, patch);
+	}
+
 	renameGraph(graphId: string, name: string): Promise<Graph> {
-		return this.request('PUT', `/v0/${graphId}`, { name });
+		return this.updateGraph(graphId, { name });
+	}
+
+	/** Oldest first. */
+	listSpaces(): Promise<Space[]> {
+		return this.request('GET', '/v0/spaces');
+	}
+
+	createSpace(name: string): Promise<Space> {
+		return this.request('POST', '/v0/spaces', { name });
+	}
+
+	renameSpace(spaceId: string, name: string): Promise<Space> {
+		return this.request('PUT', `/v0/spaces/${spaceId}`, { name });
 	}
 
 	/** The actor of a token: the given one, or the one in use. 401 without a valid token. */
@@ -270,6 +326,11 @@ export class MeshworkAPI {
 
 	updateTask(graphId: string, taskId: string, task: TaskUpdate): Promise<Task> {
 		return this.request('PUT', `/v0/${graphId}/task/${taskId}`, task);
+	}
+
+	/** The task's change log, oldest first. */
+	listEvents(graphId: string, taskId: string): Promise<TaskEvent[]> {
+		return this.request('GET', `/v0/${graphId}/task/${taskId}/events`);
 	}
 
 	/** Oldest first. */

@@ -10,8 +10,10 @@ services:
       - MESHWORK_ALLOW_ANONYMOUS=false
     ports:
       - "8000:8000"
+    restart: on-failure
     depends_on:
-      - falkordb
+      falkordb:
+        condition: service_healthy
   frontend:
     build: ./meshwork/frontend/webapp
     ports:
@@ -40,6 +42,12 @@ services:
       - "6379:6379" # Redis protocol (backend)
       - "3001:3000" # FalkorDB browser UI (3000 is taken by the frontend)
     restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 2s
 
 volumes:
   falkordb_data:
