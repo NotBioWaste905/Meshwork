@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { api } from '$lib/api';
-	import { spaces } from '$lib/space.svelte';
 	import { LAST_GRAPH_KEY } from './lastGraph';
 
 	let error = $state('');
@@ -17,8 +16,7 @@
 		}
 		try {
 			if (!graphId) {
-				await spaces.load();
-				graphId = (await api.createGraph(undefined, spaces.currentId)).ID;
+				graphId = (await api.createGraph()).ID;
 			}
 			await goto(`/graph/${graphId}`, { replaceState: true });
 		} catch (e) {

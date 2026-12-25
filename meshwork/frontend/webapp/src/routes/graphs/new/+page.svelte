@@ -3,7 +3,6 @@
 	import { api } from '$lib/api';
 	import TopBar from '$lib/components/TopBar.svelte';
 	import { LAST_GRAPH_KEY } from '../../graph/lastGraph';
-	import { spaces } from '$lib/space.svelte';
 
 	let goal = $state('');
 	let saving = $state(false);
@@ -15,8 +14,7 @@
 		saving = true;
 		error = '';
 		try {
-			await spaces.load();
-			const { ID } = await api.createGraph(goal.trim(), spaces.currentId);
+			const { ID } = await api.createGraph(goal.trim());
 			// The goal also becomes the first task: tasks that depend on nothing yet hang off it later.
 			await api.addTask(ID, { name: goal.trim() });
 			try {
@@ -104,7 +102,7 @@
 			</h1>
 			<p class="text-ink-3 m-0 text-base leading-normal">
 				Name the one thing everything else leads to. You will break it down into tasks and blockers
-				next. It is created in {spaces.current?.name ?? 'the current space'}.
+				next.
 			</p>
 		</div>
 
