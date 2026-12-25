@@ -129,7 +129,8 @@ docs/architecture.md        C4 diagrams
 docs/design/                Screen designs the UI follows
 MISSION.md                  Product idea
 TODO.md                     MVP plan (M0–M4) and backlog
-CLAUDE.md                   Notes for AI coding agents
+AGENTS.md                   Notes for AI coding agents
+CLAUDE.md                   Imports AGENTS.md for Claude Code
 ```
 
 ## Contributing
