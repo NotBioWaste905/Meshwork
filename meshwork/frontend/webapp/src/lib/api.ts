@@ -80,6 +80,20 @@ export type Graph = {
 	updated_at: number | null;
 	/** Actor ID of whoever created the graph, if known. */
 	created_by: string | null;
+	/** ID of the space this graph belongs to; null only before the startup migration has seen it. */
+	space: string | null;
+};
+
+/** A space: the top-level container of graphs. */
+export type Space = {
+	id: string;
+	name: string;
+	graph_count: number;
+	/** Milliseconds since the epoch. */
+	created_at: number | null;
+	updated_at: number | null;
+	/** Actor ID of whoever created the space, if known. */
+	created_by: string | null;
 };
 
 export type ActorKind = 'human' | 'agent';
@@ -192,21 +206,48 @@ export class MeshworkAPI {
 	}
 
 	// Graph operations
-	createGraph(name?: string): Promise<{ ID: string; name: string }> {
-		return this.request('POST', '/v0/create_graph', name === undefined ? undefined : { name });
+	/** `space` is a space id; omitted, the graph is created in the default space. */
+	createGraph(name?: string, space?: string): Promise<{ ID: string; name: string; space: string }> {
+		const body: { name?: string; space?: string } = {};
+		if (name !== undefined) body.name = name;
+		if (space) body.space = space;
+		return this.request(
+			'POST',
+			'/v0/create_graph',
+			name === undefined && !body.space ? undefined : body
+		);
 	}
 
-	/** All graphs, newest first. */
-	listGraphs(): Promise<Graph[]> {
-		return this.request('GET', '/v0/graphs');
+	/** All graphs, newest first. `space` limits the list to one space. */
+	listGraphs(space?: string): Promise<Graph[]> {
+		const query = space ? `?space=${encodeURIComponent(space)}` : '';
+		return this.request('GET', `/v0/graphs${query}`);
 	}
 
 	getGraph(graphId: string): Promise<Graph> {
 		return this.request('GET', `/v0/${graphId}`);
 	}
 
+	/** Rename and/or move. Omitted fields stay unchanged. */
+	updateGraph(graphId: string, patch: { name?: string; space?: string }): Promise<Graph> {
+		return this.request('PUT', `/v0/${graphId}`, patch);
+	}
+
 	renameGraph(graphId: string, name: string): Promise<Graph> {
-		return this.request('PUT', `/v0/${graphId}`, { name });
+		return this.updateGraph(graphId, { name });
+	}
+
+	/** Oldest first. */
+	listSpaces(): Promise<Space[]> {
+		return this.request('GET', '/v0/spaces');
+	}
+
+	createSpace(name: string): Promise<Space> {
+		return this.request('POST', '/v0/spaces', { name });
+	}
+
+	renameSpace(spaceId: string, name: string): Promise<Space> {
+		return this.request('PUT', `/v0/spaces/${spaceId}`, { name });
 	}
 
 	/** The actor of a token: the given one, or the one in use. 401 without a valid token. */
