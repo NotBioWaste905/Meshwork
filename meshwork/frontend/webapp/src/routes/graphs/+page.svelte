@@ -1,11 +1,10 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
+	import { onMount } from 'svelte';
 	import { api, type Graph, type Task } from '$lib/api';
 	import StatusPill from '$lib/components/StatusPill.svelte';
 	import { waitingReason } from '$lib/graphStore.svelte';
 	import { liveRefresh, mergeById } from '$lib/liveRefresh';
 	import { session } from '$lib/session.svelte';
-	import { spaces } from '$lib/space.svelte';
 	import { shortId } from '$lib/status';
 	import { ago, formatDateTime } from '$lib/time';
 
@@ -15,8 +14,6 @@
 	let loading = $state(true);
 	let error = $state('');
 	let query = $state('');
-	/** Space the current `graphs` were fetched for, so a switch does not merge two spaces. */
-	let loadedFor = '';
 
 	/** Graphs created before graphs had names fall back to their short ID. */
 	const title = (g: Graph) => g.name || `Graph ${g.id.slice(0, 8)}`;
@@ -25,21 +22,12 @@
 		graphs.filter((g) => title(g).toLowerCase().includes(query.trim().toLowerCase()))
 	);
 
-	async function load(space = spaces.currentId) {
-		const switched = loadedFor !== '' && loadedFor !== space;
-		if (switched) {
-			graphs = [];
-			loading = true;
-		}
+	async function load() {
 		try {
-			const fresh = await api.listGraphs(space);
-			if (space !== spaces.currentId) return;
 			// unchanged graphs keep their objects, so a quiet poll re-renders nothing
-			graphs = mergeById(graphs, fresh);
-			loadedFor = space;
+			graphs = mergeById(graphs, await api.listGraphs());
 			error = '';
 		} catch (e) {
-			if (space !== spaces.currentId) return;
 			// a failed background poll keeps showing the list it has
 			if (loading || graphs.length === 0) {
 				error = `Failed to load graphs: ${e instanceof Error ? e.message : e}`;
@@ -47,24 +35,16 @@
 				console.warn('Background refresh failed:', e);
 			}
 		}
-		if (space === spaces.currentId) loading = false;
+		loading = false;
 	}
 
 	// Agents create graphs and move tasks too: poll while visible, refresh on return to the tab.
 	onMount(() => {
-		spaces.load();
-		return liveRefresh(() => {
-			if (spaces.loaded) load();
-		});
+		load();
+		return liveRefresh(load);
 	});
 
-	$effect(() => {
-		if (!spaces.loaded) return;
-		const space = spaces.currentId;
-		untrack(() => load(space));
-	});
-
-	/** Open work others wait for from the signed-in actor, in the current space. */
+	/** Open work others wait for from the signed-in actor, across all graphs. */
 	let waiting = $state<{ task: Task; reason: string; graph: Graph }[]>([]);
 
 	// Follows the graph list (polled) and the signed-in actor; empty when signed out.
@@ -173,9 +153,6 @@
 			<h1 class="m-0 text-3xl font-semibold tracking-tight">Graphs</h1>
 			<p class="text-muted m-0 text-[15px]">
 				Each graph is one goal and every task that leads to it.
-				{#if spaces.current}
-					Showing <a href="/spaces">{spaces.current.name}</a>.
-				{/if}
 			</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-3">
@@ -259,7 +236,7 @@
 			</div>
 		{:else if !loading && graphs.length === 0}
 			<div class="card col-span-full flex flex-col items-start gap-2 p-6">
-				<strong class="font-semibold">No graphs in {spaces.current?.name ?? 'this space'}</strong>
+				<strong class="font-semibold">No graphs yet</strong>
 				<span class="text-muted text-sm">A graph is one goal and every task that leads to it.</span>
 				<a href="/graphs/new" class="btn btn-primary btn-sm mt-2">Create the first graph</a>
 			</div>
