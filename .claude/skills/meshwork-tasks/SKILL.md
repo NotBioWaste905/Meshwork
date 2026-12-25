@@ -18,7 +18,9 @@ status in the graph is the truth.
   `MESHWORK_MCP_TOKEN` in the app's environment and the compose stack up). A 401 in the
   connection error names the cause; point the user to `scripts/mcp-token.sh` and the MCP section
   of docs/operations.md (restart needed; the desktop app reads launchd's env, not the shell's).
-  Don't fall back to editing TODO.md. The REST API on :8000 is a last resort for bulk edits.
+  Don't fall back to editing TODO.md. The REST API on :8000 is a last resort for bulk edits, and
+  every `/v0/` call needs `Authorization: Bearer mw_…` unless the backend runs with
+  `MESHWORK_ALLOW_ANONYMOUS=true`.
 
 ## Conventions in the graph
 
@@ -43,13 +45,13 @@ status in the graph is the truth.
    or accounts (`ops` like cron/launchd, secrets) unless the user asked — propose them instead.
 2. **Read context.** `get_task_context(graph_id, task_id)`: description, blockers, what it
    unblocks. Blockers' results and hand-offs are in their comments (`list_comments`), and so
-   are notes on the task itself. Read the relevant code and CLAUDE.md before deciding the approach.
+   are notes on the task itself. Read the relevant code and AGENTS.md before deciding the approach.
 3. **Take it.** `claim_task(graph_id, task_id)`: assigns you and sets `IN_PROGRESS` in one
    atomic step, only if the task is ready and nobody else has it. If it fails, someone was faster
    or the task is not ready: pick another. When dispatching subagents, each claims its own task
    this way; two agents can never both win the same one.
 4. **Work.** Branch from `origin/dev` (`feat/…`, `fix/…`, `docs/…`, `ci/…`, `chore/…`), in a
-   worktree if other work is going on in the main checkout. Follow CLAUDE.md: tests, fmt,
+   worktree if other work is going on in the main checkout. Follow AGENTS.md: tests, fmt,
    clippy `-D warnings`, `npm run check` / `lint` / `build` for the parts you touched.
 5. **Discovered work goes into the graph, not into the PR.** Out-of-scope bug or follow-up →
    `create_task` (tags, Russian description, `blocked_by` if any) and, if it blocks something,
